@@ -66,7 +66,7 @@ export function AppPage() {
   const [activeFolder, setActiveFolder] = useState<string>('all');
   const [selectionMode, setSelectionMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [railOpen, setRailOpen] = useState(false);
+  const [railOpen, setRailOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1200);
   const [modal, setModal] = useState<ModalState>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
@@ -269,7 +269,11 @@ export function AppPage() {
 
   const wordIndex = useMemo(
     () =>
-      buildWordIndex([...data.savedTexts.map((item) => item.content), ...data.cards.map((c) => c.content)]).slice(0, 6000),
+      buildWordIndex([
+        ...data.savedTexts.map((item) => item.content),
+        ...data.cards.map((c) => c.content),
+        ...data.cards.flatMap((c) => c.tags ?? []),
+      ]).slice(0, 6000),
     [data.savedTexts, data.cards],
   );
 

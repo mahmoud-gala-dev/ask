@@ -248,7 +248,11 @@ export async function translateText(
   const provider = resolveProvider(ai);
   let translated: string;
   if (provider === 'free') {
-    // Translate prose only, so the free service can never mangle a link or a path.
+    // Send the whole masked text so the sentence flow survives, then make sure every
+    // protected token came back. If one is missing, fall back to translating prose only.
+    const whole = await mymemory(masked, target, signal);
+    const lost = tokens.some((_, i) => !new RegExp(`[⟦\\[]\\s*${i}\\s*[⟧\\]]`).test(whole));
+    if (!lost) return restoreTokens(whole, tokens);
     const segments = splitSegments(text);
     const out: string[] = [];
     for (const segment of segments) {
