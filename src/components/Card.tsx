@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlignLeft,
   AlignRight,
@@ -46,6 +46,7 @@ interface Props {
   onToggleSelect: (id: string) => void;
   onDragStart: (id: string) => void;
   onDropOn: (id: string) => void;
+  onHoverTarget: (id: string | null) => void;
   isDragging: boolean;
   isDropTarget: boolean;
   onOpenSettings: () => void;
@@ -297,8 +298,6 @@ export function Card(props: Props) {
     setAttNote('');
   };
 
-  const wordPreview = useMemo(() => card.content.trim().slice(0, 0), [card.content]);
-
   return (
     <article
       className={[
@@ -312,16 +311,12 @@ export function Card(props: Props) {
         .join(' ')}
       style={{ ['--fc' as string]: accent, maxWidth: settings.cardMaxWidth }}
       data-card-id={card.id}
-      draggable={!selectionMode}
-      onDragStart={(event) => {
-        event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData('text/plain', card.id);
-        props.onDragStart(card.id);
-      }}
       onDragOver={(event) => {
         event.preventDefault();
         event.dataTransfer.dropEffect = 'move';
+        props.onHoverTarget(card.id);
       }}
+      onDragLeave={() => props.onHoverTarget(null)}
       onDrop={(event) => {
         event.preventDefault();
         props.onDropOn(card.id);
@@ -338,7 +333,19 @@ export function Card(props: Props) {
             />
           </label>
         ) : null}
-        <div className="badge">{index}</div>
+        <div
+          className="badge"
+          title="اسحب لتغيير الترتيب"
+          draggable={!selectionMode}
+          onDragStart={(event) => {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', card.id);
+            props.onDragStart(card.id);
+          }}
+          style={{ cursor: selectionMode ? 'default' : 'grab' }}
+        >
+          {index}
+        </div>
         {folder ? (
           <button
             type="button"
@@ -488,14 +495,6 @@ export function Card(props: Props) {
         <span>{card.content.trim().length} حرف</span>
         <span className="sep" />
         <span>{formatDate(card.updatedAt, lang)}</span>
-        {card.content.trim().length === 0 ? null : (
-          <>
-            <span className="sep" />
-            <span title={titleOf(card.content)} style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {wordPreview}
-            </span>
-          </>
-        )}
         <button
           type="button"
           className={`mini-btn${extraOpen ? ' is-on' : ''}`}

@@ -34,7 +34,7 @@ import { copyText, downloadFile } from '../lib/clipboard';
 import { buildMarkdown } from '../lib/markdown';
 import { decodeShare } from '../lib/share';
 import { playAdd, playCopy, playDelete, playRestore } from '../lib/audio';
-import { titleOf } from '../lib/text';
+import { buildWordIndex, titleOf } from '../lib/text';
 
 type ModalState =
   | null
@@ -267,6 +267,12 @@ export function AppPage() {
 
   const folderFor = (card: TextCard) => folders.find((f) => f.id === card.folderId);
 
+  const wordIndex = useMemo(
+    () =>
+      buildWordIndex([...data.savedTexts.map((item) => item.content), ...data.cards.map((c) => c.content)]).slice(0, 6000),
+    [data.savedTexts, data.cards],
+  );
+
   return (
     <div className="app">
       <Rail
@@ -354,7 +360,7 @@ export function AppPage() {
                   index={index + 1}
                   folder={folderFor(card)}
                   settings={settings}
-                  wordIndex={data.savedTexts.map((s) => s.title)}
+                  wordIndex={wordIndex}
                   selectionMode={selectionMode}
                   selected={selected.has(card.id)}
                   onToggleSelect={toggleSelect}
@@ -364,6 +370,7 @@ export function AppPage() {
                     setDragging(null);
                     setDropTarget(null);
                   }}
+                  onHoverTarget={(id) => setDropTarget(id)}
                   isDragging={dragging === card.id}
                   isDropTarget={dropTarget === card.id}
                   onOpenSettings={() => setModal({ kind: 'settings' })}
@@ -387,9 +394,13 @@ export function AppPage() {
             type="button"
             className="btn btn-sm"
             onClick={() => {
+              if (!activeFolderObj) {
+                pushToast(isAr ? 'افتح مجلد الأول عشان تنقل له' : 'Open a folder first', 'info');
+                return;
+              }
               const ids = Array.from(selected);
-              bulkMove(ids, activeFolderObj?.id);
-              pushToast(isAr ? `اتنقلت ${ids.length} بطاقة` : `${ids.length} moved`);
+              bulkMove(ids, activeFolderObj.id);
+              pushToast(isAr ? `اتنقلت ${ids.length} بطاقة لـ ${activeFolderObj.name}` : `${ids.length} moved`);
               setSelected(new Set());
             }}
           >
@@ -412,7 +423,7 @@ export function AppPage() {
       ) : null}
 
       {ctx ? (
-        <div className="ctx" style={{ top: Math.min(ctx.y, window.innerHeight - 320), insetInlineStart: Math.min(ctx.x, window.innerWidth - 240) }} onClick={(e) => e.stopPropagation()}>
+        <div className="ctx" style={{ top: Math.min(ctx.y, window.innerHeight - 340), left: Math.min(ctx.x, window.innerWidth - 240) }} onClick={(e) => e.stopPropagation()}>
           <button type="button" onClick={() => { handleNewCard(); setCtx(null); }}>
             <Plus size={14} /> {isAr ? 'بطاقة جديدة' : 'New card'}
             <span className="kbd">N</span>

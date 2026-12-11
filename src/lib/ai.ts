@@ -14,6 +14,27 @@ const PROTECT_PATTERNS: RegExp[] = [
   /\b[A-Za-z_][A-Za-z0-9_]*\([^)]*\)/g,
 ];
 
+export interface Segment {
+  text: string;
+  token: boolean;
+}
+
+/** Split text into prose segments and protected tokens (code, links, paths, names). */
+export function splitSegments(text: string): Segment[] {
+  const { masked, tokens } = protectTokens(text);
+  const out: Segment[] = [];
+  const re = /⟦(\d+)⟧/g;
+  let cursor = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(masked))) {
+    if (m.index > cursor) out.push({ text: masked.slice(cursor, m.index), token: false });
+    out.push({ text: tokens[Number(m[1])] ?? '', token: true });
+    cursor = m.index + m[0].length;
+  }
+  if (cursor < masked.length) out.push({ text: masked.slice(cursor), token: false });
+  return out;
+}
+
 /** Replace code, links, paths and filenames with ⟦n⟧ placeholders. */
 export function protectTokens(text: string): { masked: string; tokens: string[] } {
   const ranges: Array<[number, number]> = [];
@@ -227,7 +248,17 @@ export async function translateText(
   const provider = resolveProvider(ai);
   let translated: string;
   if (provider === 'free') {
-    translated = await mymemory(masked, target, signal);
+    // Translate prose only, so the free service can never mangle a link or a path.
+    const segments = splitSegments(text);
+    const out: string[] = [];
+    for (const segment of segments) {
+      if (segment.token || !segment.text.trim() || !needsTranslation(segment.text, target)) {
+        out.push(segment.text);
+        continue;
+      }
+      out.push(await mymemory(segment.text, target, signal));
+    }
+    return out.join('');
   } else {
     const prompt =
       `Translate the text into ${targetLang(target)}. Keep every placeholder like ⟦0⟧ exactly as written, ` +
