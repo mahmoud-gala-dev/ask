@@ -1,0 +1,15 @@
+{
+  "name": "Ask - مدير النصوص والبرومبتات",
+  "short_name": "Ask",
+  "description": "مدير نصوص وبرومبتات وملاحظات يعمل بدون إنترنت ويحفظ كل شيء على جهازك.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0e14",
+  "theme_color": "#0a0e14",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
