@@ -1454,6 +1454,21 @@ pre.code::-webkit-scrollbar-thumb {
     font-size: 19px;
   }
 
+  .topbar-title p,
+  .topbar-row + .topbar-row {
+    display: none;
+  }
+
+  .topbar-row {
+    gap: 8px;
+  }
+
+  .topbar-row .btn {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+
   .search {
     max-width: none;
     flex: 1 1 100%;
